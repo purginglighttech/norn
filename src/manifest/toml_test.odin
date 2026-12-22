@@ -98,3 +98,13 @@ test_manifest_rejects :: proc(t: ^testing.T) {
     _, merr4 := manifest_from_doc(&doc4, "sbase.pltsrc")
     testing.expect(t, merr4.msg != "", "unrecognized vcs is an error")
 }
+
+@(test)
+test_manifest_rejects_unknown_key :: proc(t: ^testing.T) {
+    // a typo'd key is an error, and the error names the key
+    doc, _ := parse_toml("[package]\nname = \"sbase\"\nversion = \"0.1\"\nrelease = 1\npriorty = 10\n[source.repo]\nvcs = \"git\"\nurl = \"https://example.com/x\"\n")
+    defer toml_doc_destroy(&doc)
+    _, merr := manifest_from_doc(&doc, "sbase.pltsrc")
+    testing.expect(t, merr.msg != "", "unknown key is an error")
+    testing.expect(t, merr.field == "package.priorty", "error names the unknown key")
+}

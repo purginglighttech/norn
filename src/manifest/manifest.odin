@@ -10,6 +10,23 @@ import "core:strings"
 // installed before norn tries to fetch with it.
 KNOWN_VCS :: []string{"git", "fossil", "hg", "bzr", "darcs", "svn"}
 CORE_VCS  :: []string{"git", "fossil"}
+// The closed manifest schema (Dec 5 ruling): every key a .pltsrc may
+// carry.  A key not in this list is an error, named - never silently
+// ignored. Schema additions land here first; validation, and one day
+// documentation, read from this one declaration.
+KNOWN_KEYS :: []string{
+    "package.name", "package.version", "package.release",
+    "package.description", "package.url", "package.license",
+    "package.priority", "package.metapkg",
+    "source.repo.vcs", "source.repo.url", "source.repo.branch",
+    "source.repo.last_known.tag", "source.repo.last_known.hash",
+    "source.tarball.url", "source.tarball.sha256",
+    "source.binary.url", "source.binary.sha256",
+    "dependencies.build", "dependencies.run",
+    "build.cc", "build.cxx", "build.cflags", "build.cxxflags",
+    "build.ldflags", "build.cflags_append", "build.cxxflags_append",
+    "build.ldflags_append", "build.script",
+}
 
 Package_Info :: struct {
     name:        string,
@@ -79,6 +96,15 @@ Manifest_Error :: struct {
     msg:   string,
 }
 
+is_known_key :: proc(key: string) -> bool {
+    for k in KNOWN_KEYS {
+        if k == key {
+            return true
+        }
+    }
+    return false
+}
+
 is_known_vcs :: proc(vcs: string) -> bool {
     for k in KNOWN_VCS {
         if k == vcs {
@@ -116,6 +142,14 @@ slice_contains :: proc(s: []string, want: string) -> bool {
 // load_manifest (which returns one via manifest_clone).
 manifest_from_doc :: proc(doc: ^Toml_Doc, filename: string) -> (m: Manifest, err: Manifest_Error) {
     stem := strings.trim_suffix(filepath.base(filename), ".pltsrc")
+
+    // Closed schema: reject any key the schema does not define,
+    // naming it. Runs first so the error names the actual defect.
+    for key in doc.values {
+        if !is_known_key(key) {
+            return m, Manifest_Error{key, "unknown key"}
+        }
+    }
 
     name, ok := req_string(doc, &err, "package.name")
     if !ok {
