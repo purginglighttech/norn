@@ -108,3 +108,13 @@ test_manifest_rejects_unknown_key :: proc(t: ^testing.T) {
     testing.expect(t, merr.msg != "", "unknown key is an error")
     testing.expect(t, merr.field == "package.priorty", "error names the unknown key")
 }
+
+@(test)
+test_manifest_build_deps :: proc(t: ^testing.T) {
+    // build.deps declares the outside dependent files a build may consume
+    doc, _ := parse_toml("[package]\nname = \"sbase\"\nversion = \"0.1\"\nrelease = 1 \n[source.repo]\nvcs =\"git\"\nurl = \"https://example.com/x\"\n[build]\ndeps = [\"kernel.config\", \"extra.patch\"]\n")
+    defer toml_doc_destroy(&doc)
+    m, merr := manifest_from_doc(&doc, "sbase.pltsrc")
+    testing.expect(t, merr.msg == "", "build.deps is a known key")
+    testing.expect(t, len(m.build.deps) == 2 && m.build.deps[0] == "kernel.config" && m.build.deps[1] == "extra.patch", "build.deps carries the declared files")
+}

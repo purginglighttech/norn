@@ -25,7 +25,7 @@ KNOWN_KEYS :: []string{
     "dependencies.build", "dependencies.run",
     "build.cc", "build.cxx", "build.cflags", "build.cxxflags",
     "build.ldflags", "build.cflags_append", "build.cxxflags_append",
-    "build.ldflags_append", "build.script",
+    "build.ldflags_append", "build.script", "build.deps",
 }
 
 Package_Info :: struct {
@@ -80,6 +80,7 @@ Build_Info :: struct {
     // Inline build script (TOML multi-line string). Required for source
     // builds; ignored by the binary tier.
     script: string,
+    deps: []string,
 }
 
 Manifest :: struct {
@@ -242,6 +243,7 @@ manifest_from_doc :: proc(doc: ^Toml_Doc, filename: string) -> (m: Manifest, err
     m.build.cxxflags_append, _ = opt_str_array(doc, "build.cxxflags_append")
     m.build.ldflags_append, _ = opt_str_array(doc, "build.ldflags_append")
     m.build.script = opt_string(doc, "build.script")
+    m.build.deps, _ = opt_str_array(doc, "build.deps")
 
     return m, Manifest_Error{}
 }
@@ -319,6 +321,7 @@ manifest_clone :: proc(m: ^Manifest) -> Manifest {
     c.build.cxxflags_append = clone_string_array(m.build.cxxflags_append)
     c.build.ldflags_append  = clone_string_array(m.build.ldflags_append)
     c.build.script        = strings.clone(m.build.script)
+    c.build.deps          = clone_string_array(m.build.deps)
     return c
 }
 
@@ -352,6 +355,7 @@ manifest_destroy :: proc(m: ^Manifest) {
     free_string_array(m.build.cxxflags_append)
     free_string_array(m.build.ldflags_append)
     delete(m.build.script)
+    free_string_array(m.build.deps)
 }
 
 req_string :: proc(doc: ^Toml_Doc, err: ^Manifest_Error, key: string) -> (string, bool) {
